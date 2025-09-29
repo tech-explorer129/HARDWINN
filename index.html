@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kerala Drone — Electric-Fence Detector (Prototype)</title>
+  <meta name="description" content="Prototype website: drone that detects electric fences, shows location, logs data to CSV/Excel format." />
+  <style>
+    /* ---------- Reset & utilities ---------- */
+    :root{
+      --accent:#0b6e4f; /* Kerala-like green */
+      --accent-2:#064c35;
+      --muted:#6b7280;
+      --card:#ffffffcc;
+      --glass: rgba(255,255,255,0.06);
+      --bg:#f3f7f6;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;color:#0f172a;background:linear-gradient(180deg,#e9f8f2 0%, #f3f7f6 100%)}
+    a{color:inherit;text-decoration:none}
+    .container{max-width:1100px;margin:28px auto;padding:18px}
+
+    /* ---------- Header / Nav ---------- */
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;box-shadow:0 6px 18px rgba(6,76,53,.12)}
+    nav ul{display:flex;gap:12px;list-style:none;padding:0;margin:0}
+    nav button, nav a{padding:8px 12px;border-radius:8px;border:0;background:transparent;font-weight:600}
+    nav a:hover, nav button:hover{background:rgba(11,110,79,0.08)}
+
+    /* ---------- Hero ---------- */
+    .hero{display:grid;grid-template-columns:1fr 420px;gap:20px;align-items:center;margin-top:18px}
+    .hero-card{background:var(--card);padding:26px;border-radius:14px;box-shadow:0 8px 30px rgba(2,6,23,0.06)}
+    h1{margin:0;font-size:28px;color:var(--accent-2)}
+    p.lead{color:var(--muted);margin-top:10px}
+
+    /* animated drone illustration */
+    .scene{position:relative;width:100%;height:320px;background:linear-gradient(180deg,#eafff4, transparent);border-radius:12px;overflow:hidden;padding:12px}
+    .ground{position:absolute;left:0;right:0;bottom:0;height:72px;background:linear-gradient(180deg,#cdebd5,#eaf7ef);box-shadow:inset 0 6px 20px rgba(6,76,53,0.03)}
+    .drone{position:absolute;width:84px;height:44px;left:20px;top:40px;display:flex;align-items:center;justify-content:center;transform-origin:center;animation:fly 8s linear infinite}
+    .drone .body{width:64px;height:28px;background:linear-gradient(90deg,#fff,#f8fafc);border-radius:8px;box-shadow:0 6px 12px rgba(2,6,23,0.06);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent-2)}
+    .prop{position:absolute;top:-8px;width:18px;height:6px;background:rgba(10,10,10,.08);border-radius:6px}
+    .prop.left{left:-4px}
+    .prop.right{right:-4px}
+    @keyframes fly{
+      0%{transform:translate(0px,0px)}
+      25%{transform:translate(220px, -36px) rotate(-8deg)}
+      50%{transform:translate(420px, -12px) rotate(4deg)}
+      75%{transform:translate(220px, -48px) rotate(-2deg)}
+      100%{transform:translate(0px,0px)}
+    }
+
+    /* Gallery */
+    .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+    .tile{height:88px;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#0f172a;font-weight:600}
+
+    /* Sections */
+    section{margin-top:24px}
+    .grid-2{display:grid;grid-template-columns:1fr 420px;gap:16px}
+    .card{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.04)}
+
+    /* Forms */
+    form{display:flex;flex-direction:column;gap:12px}
+    input,select,textarea{padding:10px;border-radius:8px;border:1px solid #e6edf0}
+    button.primary{background:var(--accent);color:white;padding:10px 14px;border-radius:10px;border:0;font-weight:700}
+
+    /* Dashboard widgets */
+    .row{display:flex;gap:12px}
+    .widget{flex:1;padding:12px;border-radius:10px;background:linear-gradient(180deg,#ffffff,#fbfffd);box-shadow:0 6px 18px rgba(2,6,23,0.04)}
+
+    /* Map container */
+    .map-frame{height:320px;border-radius:8px;overflow:hidden;background:#e6f2ec;position:relative}
+    .map-frame iframe{width:100%;height:100%;border:0}
+
+    /* App prototype */
+    .app-proto{display:flex;flex-direction:column;gap:10px}
+    .mini-map{position:relative;height:260px;border-radius:8px;background:linear-gradient(180deg,#ffffff,#f0fff7);overflow:hidden}
+    .drone-dot{position:absolute;width:14px;height:14px;border-radius:50%;background:#ff3b30;box-shadow:0 6px 12px rgba(255,59,48,.12);display:flex;align-items:center;justify-content:center;color:white;font-size:10px}
+
+    /* Excel table */
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid #eef2f5;text-align:left}
+    tr.good{background:#ecfdf5}
+    tr.bad{background:#fff1f0}
+
+    /* footer */
+    footer{margin-top:34px;padding:20px;border-radius:12px;background:linear-gradient(180deg,#ffffff,#f7fffb);text-align:center;color:var(--muted)}
+
+    /* Responsive */
+    @media (max-width:920px){
+      .hero,.grid-2{grid-template-columns:1fr}
+      nav ul{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">KER</div>
+        <div>
+          <div style="font-weight:800;color:var(--accent-2)">Gov. of Kerala — Drone Prototype</div>
+          <div style="font-size:12px;color:var(--muted)">Prototype website — for demonstration only</div>
+        </div>
+      </div>
+      <nav>
+        <ul>
+          <li><a href="#home">Home</a></li>
+          <li><a href="#hardware">Hardware Working</a></li>
+          <li><a href="#app">App Prototype</a></li>
+          <li><a href="#excel">Excel Blueprint</a></li>
+          <li><a href="#map">Map</a></li>
+          <li><a href="#about">About</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <!-- HERO -->
+    <section id="home" class="hero">
+      <div class="hero-card">
+        <h1>Drone-based Electric-Fence Detector — Prototype</h1>
+        <p class="lead">A demonstration website that explains how a GPS + Camera enabled drone locates electric fences, measures potential with a voltage detector, and sends data (photos, videos, location & voltage logs) to a prototype app and Excel records.</p>
+        <div class="gallery" aria-hidden>
+          <div class="tile" style="background:linear-gradient(135deg,#e6fff5,#bff1dc)">Drone searching</div>
+          <div class="tile" style="background:linear-gradient(135deg,#fff6e6,#fee5c3)">Camera feed</div>
+          <div class="tile" style="background:linear-gradient(135deg,#fff0f4,#ffdbe6)">Voltage detect</div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="primary" onclick="openModal('login')">Admin Login</button>
+          <button onclick="openModal('register')">Register</button>
+        </div>
+      </div>
+
+      <div class="card scene" aria-hidden>
+        <div style="position:relative;height:100%">
+          <div class="drone" id="droneVisual">
+            <div class="prop left"></div>
+            <div class="body">DRN</div>
+            <div class="prop right"></div>
+          </div>
+          <div class="ground"></div>
+        </div>
+        <div style="position:absolute;left:12px;bottom:12px;font-size:13px;color:var(--muted)">Live demo animation — simulated flight</div>
+      </div>
+    </section>
+
+    <!-- Hardware Working -->
+    <section id="hardware" class="grid-2">
+      <div class="card">
+        <h3>Hardware — how the drone works</h3>
+        <p>Key modules in the drone:</p>
+        <ul>
+          <li>Flight controller + ESCs + Brushless motors</li>
+          <li>GPS module (for lat/long) — we record coordinates continuously</li>
+          <li>Camera module (stream or record photos/videos)</li>
+          <li>Voltage/potential detector module (isolated probe + ADC) — measures potential near fence</li>
+          <li>Wi‑Fi / Bluetooth transmitter to send data to ground station/app</li>
+        </ul>
+        <h4>Sequence</h4>
+        <ol>
+          <li>Drone flies an area (predefined mission or manual control)</li>
+          <li>Camera performs object detection (electric fence candidates)</li>
+          <li>When candidate seen, drone approaches (safe distance) and voltage detector measures potential</li>
+          <li>Data packet (photo, lat/long, measured voltage, timestamp) is sent to app over Wi‑Fi / Bluetooth</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h3>Electrical safety & notes</h3>
+        <p class="lead">DO NOT build high-voltage probes without expert supervision. This prototype assumes low-voltage sensing with proper isolation. For live deployments, follow electrical safety standards and obtain permissions.</p>
+
+        <h4>Block diagram (animated)</h4>
+        <div style="padding:8px;background:rgba(6,76,53,0.03);border-radius:8px">
+          <!-- Simple ASCII-style animation simulation -->
+          <pre style="margin:0;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;line-height:1.4">[Camera] -> [Object Detection]
+   |                 |
+[GPS] ------------> [Telemetry]
+   |                 |
+[Voltage Sensor] -> [Packet Builder] -> [WiFi/BT] -> App</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- App Prototype -->
+    <section id="app">
+      <div class="card app-proto">
+        <h3>App Prototype (web view)</h3>
+        <p>This is a lightweight in-browser prototype that demonstrates the features you requested: location plotting, red-spot marking for electric fence, voice alert, SOS & SMS simulation, and CSV export of records.</p>
+
+        <div class="mini-map" id="miniMap">
+          <!-- we'll place drone dots dynamically -->
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center">
+          <button onclick="startSim()" class="primary">Start Simulation</button>
+          <button onclick="pauseSim()">Pause</button>
+          <button onclick="clearData()">Clear Records</button>
+          <button onclick="exportCSV()">Export CSV (Excel)</button>
+        </div>
+
+        <div style="margin-top:8px">
+          <strong>Live Records</strong>
+          <table id="recordsTable">
+            <thead><tr><th>Timestamp</th><th>Lat</th><th>Lng</th><th>Voltage</th><th>Photo</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div style="font-size:13px;color:var(--muted);margin-top:6px">Tip: the "Government" sheet can be uploaded below to compare authorised fences.</div>
+
+        <div style="margin-top:8px">
+          <label>Upload Government Excel (CSV) for Tallying (columns must include lat,lng,id)</label>
+          <input type="file" id="govFile" accept="text/csv" onchange="handleGovFile(event)"/>
+        </div>
+      </div>
+    </section>
+
+    <!-- Excel Blueprint -->
+    <section id="excel" class="card">
+      <h3>Excel Blueprint</h3>
+      <p>Data recorded by drone will be saved in file(s) with columns like:</p>
+      <pre>timestamp,lat,lng,voltage_mV,photo_filename,video_filename,drone_id,notes</pre>
+      <p>Government file (for authorised fences) must contain:</p>
+      <pre>fence_id,owner_name,lat,lng,perm_status</pre>
+      <p>Below is an interactive example. Upload the government CSV and the app will attempt to match recorded fence coordinates and mark rows green (authorised) or red (unauthorised).</p>
+    </section>
+
+    <!-- Map -->
+    <section id="map" class="grid-2">
+      <div class="card">
+        <h3>Map of Kerala</h3>
+        <p>Interactive map embed (Google Maps) centered on Kerala. Replace with your own map / API when you convert to real app.</p>
+        <div class="map-frame">
+          <iframe src="https://www.google.com/maps?q=Kerala,+India&output=embed" loading="lazy"></iframe>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Contact & About</h3>
+        <p>This is a prototype site made for demonstration. Replace contact details below with real ones.</p>
+        <p><strong>Contact:</strong><br/>Phone: +91 99999 99999<br/>Email: prototype@example.gov.in</p>
+      </div>
+    </section>
+
+    <footer>
+      © Prototype — Drone Electric-Fence Detector — For demo only
+    </footer>
+  </div>
+
+  <!-- Modal Login/Register (client-side simulated) -->
+  <div id="modal" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.35);z-index:60">
+    <div style="width:420px;background:white;padding:18px;border-radius:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong id="modalTitle">Login</strong>
+        <button onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalBody" style="margin-top:8px">
+        <!-- filled by JS -->
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---------------- Simulation state ----------------
+  const records = [];
+  let simTimer = null;
+  let simI = 0;
+
+  // sample path (lat,lng approximations inside Kerala) - for demo only
+  const samplePath = [
+    {lat:10.8505, lng:76.2711},
+    {lat:10.9, lng:76.3},
+    {lat:10.95, lng:76.32},
+    {lat:11.0, lng:76.35},
+    {lat:10.92, lng:76.28},
+    {lat:10.86, lng:76.26}
+  ];
+
+  // helper: place drone dot on mini-map
+  function placeDot(lat,lng,voltage,mark){
+    const map = document.getElementById('miniMap');
+    // create a pseudo-random position inside the mini-map using lat/lng range (demo only)
+    const rect = map.getBoundingClientRect();
+    const minLat = 10.80, maxLat = 11.05, minLng = 76.20, maxLng = 76.40;
+    const x = ((lng - minLng) / (maxLng - minLng)) * rect.width;
+    const y = rect.height - ((lat - minLat) / (maxLat - minLat)) * rect.height;
+
+    const dot = document.createElement('div');
+    dot.className = 'drone-dot';
+    dot.style.left = (x - 7) + 'px';
+    dot.style.top = (y - 7) + 'px';
+    dot.title = `voltage: ${voltage} mV`;
+    dot.textContent = mark ? '⚡' : 'D';
+    map.appendChild(dot);
+
+    // remove after some time so map doesn't clutter
+    setTimeout(()=>{dot.style.transition='opacity 1s';dot.style.opacity='0';setTimeout(()=>map.removeChild(dot),1000)},6000);
+  }
+
+  function startSim(){
+    if(simTimer) return;
+    speak('Simulation started');
+    simTimer = setInterval(()=>{
+      const pos = samplePath[simI % samplePath.length];
+      // simulate a voltage reading; high when near certain indices
+      const voltage = (Math.random()*80 + (simI%3===0?120:20)).toFixed(0);
+      const ts = new Date().toISOString();
+      const rec = {timestamp:ts,lat:pos.lat.toFixed(6),lng:pos.lng.toFixed(6),voltage};
+      records.push(rec);
+      addRecordRow(rec);
+      // mark red if voltage high
+      const isFence = voltage > 100;
+      placeDot(pos.lat,pos.lng,voltage,isFence);
+      if(isFence){
+        // voice alert + sms/sos simulation
+        speak('Electric fence detected. SOS alert sent.');
+        flashAlert('Electric fence detected at ' + pos.lat.toFixed(4) + ', ' + pos.lng.toFixed(4));
+      }
+      simI++;
+    },1600);
+  }
+  function pauseSim(){
+    if(simTimer) {clearInterval(simTimer); simTimer=null; speak('Simulation paused');}
+  }
+  function clearData(){records.length=0;document.querySelector('#recordsTable tbody').innerHTML=''; speak('Records cleared')}
+
+  function addRecordRow(rec){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${rec.timestamp}</td><td>${rec.lat}</td><td>${rec.lng}</td><td>${rec.voltage}</td><td>photo.jpg</td>`;
+    document.querySelector('#recordsTable tbody').appendChild(tr);
+  }
+
+  function exportCSV(){
+    if(records.length===0){alert('No records to export');return}
+    const header = ['timestamp','lat','lng','voltage_mV','photo_filename'];
+    const rows = records.map(r=>[r.timestamp,r.lat,r.lng,r.voltage,'photo.jpg']);
+    const csv = [header.join(','), ...rows.map(r=>r.join(','))].join('\n');
+    const blob = new Blob([csv],{type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download='drone_records.csv'; a.click(); URL.revokeObjectURL(url);
+  }
+
+  // voice helper
+  function speak(text){
+    try{const s = new SpeechSynthesisUtterance(text); window.speechSynthesis.speak(s);}catch(e){}
+  }
+  function flashAlert(msg){
+    const el = document.createElement('div');
+    el.style.position='fixed';el.style.right='18px';el.style.top='18px';el.style.background='rgba(255,59,48,0.95)';el.style.color='white';el.style.padding='10px 14px';el.style.borderRadius='8px';el.style.zIndex=9999;el.textContent=msg;
+    document.body.appendChild(el);
+    setTimeout(()=>el.style.opacity='0',2500);setTimeout(()=>document.body.removeChild(el),3200);
+  }
+
+  // gov file handling (CSV parse simple)
+  let govRecords = [];
+  function handleGovFile(e){
+    const file = e.target.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(){
+      const text = reader.result; parseGovCSV(text);
+    }
+    reader.readAsText(file);
+  }
+  function parseGovCSV(text){
+    govRecords = text.split('\n').map(line=>line.trim()).filter(Boolean).map(line=>{const cols=line.split(',');return {lat:parseFloat(cols[2]),lng:parseFloat(cols[3]),id:cols[0]}});
+    // try to tally current records with govRecords, mark rows
+    const tbody = document.querySelector('#recordsTable tbody');
+    for(let i=0;i<tbody.rows.length;i++){
+      const r = tbody.rows[i];
+      const lat = parseFloat(r.cells[1].textContent);
+      const lng = parseFloat(r.cells[2].textContent);
+      const matched = govRecords.find(g=>distanceKm(g.lat,g.lng,lat,lng)<0.5);
+      if(matched){ r.classList.add('good'); } else { r.classList.add('bad'); }
+    }
+    alert('Government file loaded. Tally complete (approx matching).');
+  }
+
+  // rough distance
+  function distanceKm(lat1,lon1,lat2,lon2){
+    const R=6371;const dLat=(lat2-lat1)*Math.PI/180;const dLon=(lon2-lon1)*Math.PI/180;const a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);const c=2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));return R*c;
+  }
+
+  // ---------------- Modal forms (client-only) ----------------
+  function openModal(kind){
+    document.getElementById('modal').style.display='flex';
+    const title = kind==='login'? 'Admin Login': 'Register';
+    document.getElementById('modalTitle').textContent = title;
+    const body = document.getElementById('modalBody');
+    if(kind==='login'){
+      body.innerHTML = `\n        <form onsubmit="fakeLogin(event)">\n          <input id=loginUser placeholder=\"username\" required />\n          <input id=loginPass placeholder=\"password\" type=\"password\" required />\n          <div style=\"display:flex;gap:8px;\">\n            <button class=\"primary\">Login</button>\n            <button type=\"button\" onclick=\"closeModal()\">Cancel</button>\n          </div>\n        </form>`;
+    } else {
+      body.innerHTML = `\n        <form onsubmit="fakeRegister(event)">\n          <input id=regName placeholder=\"Full name\" required />\n          <input id=regEmail placeholder=\"email\" required />\n          <input id=regPass placeholder=\"password\" type=\"password\" required />\n          <div style=\"display:flex;gap:8px;\">\n            <button class=\"primary\">Register</button>\n            <button type=\"button\" onclick=\"closeModal()\">Cancel</button>\n          </div>\n        </form>`;
+    }
+  }
+  function closeModal(){document.getElementById('modal').style.display='none'}
+  function fakeLogin(e){e.preventDefault();closeModal();alert('Admin logged in (demo). Redirecting to dashboard...');window.location.hash='#map'}
+  function fakeRegister(e){e.preventDefault();closeModal();alert('Registered (demo). You may now login.');}
+
+  // initialize mini map with subtle grid
+  (function init(){
+    const mm = document.getElementById('miniMap');
+    const canvas = document.createElement('canvas'); canvas.width=800; canvas.height=480; canvas.style.width='100%'; canvas.style.height='100%';
+    mm.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    // draw background topography-like
+    const g = ctx.createLinearGradient(0,0,0,canvas.height); g.addColorStop(0,'#f7fff9'); g.addColorStop(1,'#ecfff2'); ctx.fillStyle=g; ctx.fillRect(0,0,canvas.width,canvas.height);
+    // subtle grid
+    ctx.strokeStyle='rgba(6,76,53,0.03)'; for(let x=0;x<canvas.width;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.stroke()}
+    for(let y=0;y<canvas.height;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke()}
+    // instructions
+    const lbl=document.createElement('div');lbl.style.position='absolute';lbl.style.left='12px';lbl.style.top='12px';lbl.style.color='var(--muted)';lbl.style.fontSize='13px';lbl.textContent='Simulated map — drone path will appear as red/blue dots';mm.appendChild(lbl);
+  })();
+
+  // Small accessibility: keyboard -> start/pause
+  window.addEventListener('keydown',(e)=>{if(e.key==='s') startSim(); if(e.key==='p') pauseSim();});
+
+</script>
+</body>
+</html>
